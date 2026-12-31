@@ -21,7 +21,7 @@ http {
     scgi_temp_path /tmp/scgi;
 
     upstream origin {
-        server YOUR_ORIGIN_IP:443;
+        server YOUR_ORIGIN_IP:YOUR_ORIGIN_PORT;
         keepalive 8;
     }
 
@@ -66,6 +66,15 @@ case "${ORIGIN_IP:?}" in
     *) echo "Invalid ORIGIN_IP" >&2; exit 1 ;;
 esac
 
+port=${ORIGIN_PORT:-443}
+case "$port" in
+    *[!0-9]*|??????*|0*) echo "Invalid ORIGIN_PORT" >&2; exit 1 ;;
+esac
+if [ "$port" -gt 65535 ]; then
+    echo "Invalid ORIGIN_PORT" >&2
+    exit 1
+fi
+
 mkdir -p /tmp/mtls
 cd /tmp/mtls
 printf '%s' "${CA_CRT_BASE64:?}" | base64 -d > ca.crt
@@ -73,7 +82,7 @@ printf '%s' "${CLIENT_CRT_BASE64:?}" | base64 -d > client.crt
 printf '%s' "${CLIENT_KEY_BASE64:?}" | base64 -d > client.key
 unset CA_CRT_BASE64 CLIENT_CRT_BASE64 CLIENT_KEY_BASE64
 
-sed "s/YOUR_ORIGIN_IP/$upstream/" /nginx.conf.template > nginx.conf
+sed "s/YOUR_ORIGIN_IP:YOUR_ORIGIN_PORT/$upstream:$port/" /nginx.conf.template > nginx.conf
 exec nginx -c /tmp/mtls/nginx.conf -g 'daemon off;'
 START
 
