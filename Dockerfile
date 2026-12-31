@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
 FROM nginx:stable-alpine
+RUN apk add --no-cache openssl
 
 COPY <<'NGINX' /nginx.conf.template
 worker_processes 1;
@@ -32,8 +33,7 @@ http {
             proxy_http_version 1.1;
             proxy_set_header Connection "";
 
-            proxy_ssl_server_name on;
-            proxy_ssl_name origin.internal;
+            proxy_ssl_name ORIGIN_ID;
             proxy_ssl_trusted_certificate /tmp/mtls/ca.crt;
             proxy_ssl_verify on;
             proxy_ssl_certificate /tmp/mtls/client.crt;
@@ -78,7 +78,14 @@ printf '%s' "${CLIENT_CRT_BASE64:?}" | base64 -d > client.crt
 printf '%s' "${CLIENT_KEY_BASE64:?}" | base64 -d > client.key
 unset CA_CRT_BASE64 CLIENT_CRT_BASE64 CLIENT_KEY_BASE64
 
-sed "s/YOUR_ORIGIN_IP:YOUR_ORIGIN_PORT/$upstream:$port/" /nginx.conf.template > nginx.conf
+subject=$(openssl x509 -in ca.crt -noout -subject -nameopt RFC2253)
+origin_id=${subject##*serialNumber=}
+case "$origin_id" in
+    *[!0-9a-fA-F]*|"") echo "Invalid CA identifier" >&2; exit 1 ;;
+esac
+
+sed "s/YOUR_ORIGIN_IP/$upstream/; s/YOUR_ORIGIN_PORT/$port/; s/ORIGIN_ID/$origin_id/" \
+    /nginx.conf.template > nginx.conf
 exec nginx -c /tmp/mtls/nginx.conf -g 'daemon off;'
 START
 

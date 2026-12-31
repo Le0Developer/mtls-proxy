@@ -28,7 +28,7 @@ jobs:
       - name: Check nginx with temporary certificates
         run: |
           mkdir certs
-          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-384 -nodes -days 1 -subj /CN=test -keyout certs/client.key -out certs/client.crt
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-384 -nodes -days 1 -subj "/serialNumber=$(openssl rand -hex 16)" -keyout certs/client.key -out certs/client.crt
           docker run -d --name proxy \
             -e ORIGIN_IP=127.0.0.1 \
             -e CA_CRT_BASE64="$(base64 -w0 certs/client.crt)" \
