@@ -13,7 +13,6 @@ events {
 http {
     access_log off;
     server_tokens off;
-    proxy_hide_header Alt-Svc;
     client_body_temp_path /tmp/body;
     proxy_temp_path /tmp/proxy;
     fastcgi_temp_path /tmp/fastcgi;
@@ -40,12 +39,9 @@ http {
             proxy_ssl_certificate /tmp/mtls/client.crt;
             proxy_ssl_certificate_key /tmp/mtls/client.key;
 
-            proxy_set_header Host origin.internal;
+            proxy_set_header Host $http_host;
             proxy_set_header X-Original-Host "";
             proxy_set_header Forwarded "";
-            proxy_set_header X-Forwarded-For $http_x_forwarded_for;
-            proxy_set_header X-Forwarded-Host $http_host;
-            proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
             proxy_set_header X-Real-IP "";
             proxy_set_header Upstream "";
             proxy_set_header Upstream-Token "";
