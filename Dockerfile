@@ -12,7 +12,7 @@ events {
 }
 
 http {
-    access_log off;
+    access_log /dev/stdout;
     server_tokens off;
     client_body_temp_path /tmp/body;
     proxy_temp_path /tmp/proxy;
@@ -86,7 +86,7 @@ esac
 
 sed "s/YOUR_ORIGIN_IP/$upstream/; s/YOUR_ORIGIN_PORT/$port/; s/ORIGIN_ID/$origin_id/" \
     /nginx.conf.template > nginx.conf
-exec nginx -c /tmp/mtls/nginx.conf -g 'daemon off;'
+exec nginx -e stderr -c /tmp/mtls/nginx.conf -g 'daemon off;'
 START
 
 USER nginx
